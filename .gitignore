@@ -1,2 +1,44 @@
+# Claude / tooling
 .claude/
+
+# Xcode
 DietLog.xcodeproj/
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift Package Manager
+.swiftpm/
+Package.resolved
+.build/
+
+# CocoaPods (if added later)
+Pods/
+
+# Carthage (if added later)
+Carthage/Build/
+
+# JetBrains IDEs
+.idea/
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Secrets / local config
+*.env
+.env.*
+*.pem
+*.p12
+*.key
+*.mobileprovision
+GoogleService-Info.plist
