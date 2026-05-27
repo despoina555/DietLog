@@ -1,0 +1,35 @@
+name: DietLog
+options:
+  bundleIdPrefix: com.despina
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  defaultConfig: Debug
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+
+targets:
+  DietLog:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: DietLog
+    resources:
+      - path: DietLog/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.despina.dietlog
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: DietLog/Info.plist
+        SWIFT_VERSION: "6.0"
+        DEVELOPMENT_TEAM: ""  # Set your Apple Developer Team ID here
+    entitlements:
+      path: DietLog/DietLog.entitlements
+    capabilities:
+      iCloud:
+        cloudKit: true

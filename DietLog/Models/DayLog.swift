@@ -1,0 +1,53 @@
+import Foundation
+import SwiftData
+
+@Model
+final class DayLog {
+    var id: UUID = UUID()
+    /// Stored as midnight UTC for the given calendar day.
+    var date: Date = Date()
+
+    // MARK: - Relationships
+    @Relationship(deleteRule: .cascade)
+    var entries: [MealEntry]? = []
+
+    init(date: Date) {
+        self.id = UUID()
+        self.date = Calendar.current.startOfDay(for: date)
+    }
+
+    /// All entries for a specific slot, sorted by log time.
+    func entries(for slot: MealSlot) -> [MealEntry] {
+        (entries ?? [])
+            .filter { $0.slot == slot }
+            .sorted { $0.loggedAt < $1.loggedAt }
+    }
+
+    /// Total calories for a specific slot.
+    func totalCalories(for slot: MealSlot) -> Double {
+        entries(for: slot).reduce(0) { $0 + $1.caloriesSnapshot }
+    }
+
+    /// Total calories across all slots.
+    var totalCalories: Double {
+        (entries ?? []).reduce(0) { $0 + $1.caloriesSnapshot }
+    }
+
+    var hasEntries: Bool {
+        !(entries ?? []).isEmpty
+    }
+}
+
+// MARK: - Calendar helpers
+
+extension Date {
+    /// Returns midnight of this date in the current calendar.
+    var startOfDay: Date {
+        Calendar.current.startOfDay(for: self)
+    }
+
+    /// Returns true if this date is the same calendar day as `other`.
+    func isSameDay(as other: Date) -> Bool {
+        Calendar.current.isDate(self, inSameDayAs: other)
+    }
+}
