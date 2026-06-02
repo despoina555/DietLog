@@ -8,6 +8,8 @@ struct DayView: View {
 
     @State private var activeSlot: MealSlot? = nil
     @State private var editingEntry: MealEntry? = nil
+    @State private var showActivityLogger = false
+    @State private var stepsText = ""
 
     @AppStorage("dailyCalorieGoal") private var goal: Double = 1500
 
@@ -30,7 +32,20 @@ struct DayView: View {
                     total: dayLog?.totalCalories ?? 0,
                     goal: goal
                 )
+                if let burned = dayLog?.totalCaloriesBurned, burned > 0 {
+                    HStack {
+                        Label("Burned today", systemImage: "flame.fill")
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Text("\(Int(burned)) kcal")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
+
+            // Activity section
+            activitySection
 
             // One section per meal slot
             ForEach(MealSlot.allCases, id: \.self) { slot in
@@ -90,10 +105,126 @@ struct DayView: View {
         .sheet(item: $editingEntry) { entry in
             EditEntryView(entry: entry)
         }
+        .sheet(isPresented: $showActivityLogger) {
+            ActivityLoggingView { name, caloriesPerHour, minutes in
+                let log = ensureDayLog()
+                let entry = ActivityEntry(
+                    activityName: name,
+                    caloriesPerHourSnapshot: caloriesPerHour,
+                    minutes: minutes
+                )
+                entry.dayLog = log
+                context.insert(entry)
+            }
+        }
+        .onAppear {
+            stepsText = String(dayLog?.steps ?? 0)
+        }
     }
 
     private func deleteEntry(_ entry: MealEntry) {
         context.delete(entry)
+    }
+
+    // MARK: - Activity section
+
+    @ViewBuilder
+    private var activitySection: some View {
+        let activities = dayLog?.sortedActivities ?? []
+        let steps = dayLog?.steps ?? 0
+        let stepsBurn = dayLog?.stepsCaloriesBurned ?? 0
+
+        Section {
+            // Steps row — editable
+            HStack {
+                Label("Steps", systemImage: "figure.walk")
+                Spacer()
+                TextField("0", text: $stepsText)
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 100)
+                    .onChange(of: stepsText) { _, newValue in
+                        commitSteps(newValue)
+                    }
+                if steps > 0 {
+                    Text("(\(Int(stepsBurn)) kcal)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if activities.isEmpty {
+                Text("No activities logged")
+                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+            } else {
+                ForEach(activities) { entry in
+                    ActivityEntryRow(entry: entry)
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) {
+                                deleteActivity(entry)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
+                }
+            }
+
+            Button {
+                _ = ensureDayLog()
+                showActivityLogger = true
+            } label: {
+                Label("Log activity", systemImage: "plus.circle.fill")
+                    .font(.subheadline)
+            }
+        } header: {
+            HStack {
+                Label("Activity", systemImage: "flame.fill")
+                Spacer()
+                let burned = dayLog?.totalCaloriesBurned ?? 0
+                if burned > 0 {
+                    Text("\(Int(burned)) kcal burned")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func commitSteps(_ raw: String) {
+        let digits = raw.filter(\.isNumber)
+        let value = max(0, Int(digits) ?? 0)
+        if digits != raw {
+            stepsText = digits
+        }
+        let log = ensureDayLog()
+        if log.steps != value {
+            log.steps = value
+        }
+    }
+
+    private func deleteActivity(_ entry: ActivityEntry) {
+        context.delete(entry)
+    }
+}
+
+private struct ActivityEntryRow: View {
+    let entry: ActivityEntry
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.activityName)
+                    .font(.body)
+                Text("\(entry.minutes) min")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(Int(entry.caloriesBurned)) kcal")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

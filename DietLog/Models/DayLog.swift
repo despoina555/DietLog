@@ -3,13 +3,20 @@ import SwiftData
 
 @Model
 final class DayLog {
+    /// Approximate calories burned per step for a ~70 kg adult at light/moderate pace.
+    static let caloriesPerStep: Double = 0.04
+
     var id: UUID = UUID()
     /// Stored as midnight UTC for the given calendar day.
     var date: Date = Date()
+    var steps: Int = 0
 
     // MARK: - Relationships
     @Relationship(deleteRule: .cascade)
     var entries: [MealEntry]? = []
+
+    @Relationship(deleteRule: .cascade)
+    var activities: [ActivityEntry]? = []
 
     init(date: Date) {
         self.id = UUID()
@@ -35,6 +42,22 @@ final class DayLog {
 
     var hasEntries: Bool {
         !(entries ?? []).isEmpty
+    }
+
+    // MARK: - Activity totals
+
+    var sortedActivities: [ActivityEntry] {
+        (activities ?? []).sorted { $0.loggedAt < $1.loggedAt }
+    }
+
+    var stepsCaloriesBurned: Double {
+        Double(steps) * Self.caloriesPerStep
+    }
+
+    /// Sum of all `ActivityEntry.caloriesBurned` plus calories burned from steps.
+    var totalCaloriesBurned: Double {
+        let entriesBurn = (activities ?? []).reduce(0.0) { $0 + $1.caloriesBurned }
+        return entriesBurn + stepsCaloriesBurned
     }
 }
 

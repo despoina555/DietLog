@@ -1,0 +1,197 @@
+[
+  {
+    "name": "Sled push / pull",
+    "caloriesPerHour": 576,
+    "category": "Functional"
+  },
+  {
+    "name": "Kettlebell training",
+    "caloriesPerHour": 470,
+    "category": "Functional"
+  },
+  {
+    "name": "Battle ropes",
+    "caloriesPerHour": 462,
+    "category": "Functional"
+  },
+  {
+    "name": "CrossFit-style WOD",
+    "caloriesPerHour": 453,
+    "category": "Functional"
+  },
+  {
+    "name": "Circuit training",
+    "caloriesPerHour": 420,
+    "category": "Functional"
+  },
+  {
+    "name": "Box jumps / plyometrics",
+    "caloriesPerHour": 445,
+    "category": "Functional"
+  },
+  {
+    "name": "TRX / suspension training",
+    "caloriesPerHour": 336,
+    "category": "Functional"
+  },
+  {
+    "name": "Medicine ball work",
+    "caloriesPerHour": 294,
+    "category": "Functional"
+  },
+  {
+    "name": "General functional training",
+    "caloriesPerHour": 378,
+    "category": "Functional"
+  },
+  {
+    "name": "Running (10 km/h)",
+    "caloriesPerHour": 672,
+    "category": "Cardio"
+  },
+  {
+    "name": "Running (8 km/h)",
+    "caloriesPerHour": 546,
+    "category": "Cardio"
+  },
+  {
+    "name": "Cycling (fast, 25+ km/h)",
+    "caloriesPerHour": 672,
+    "category": "Cardio"
+  },
+  {
+    "name": "Cycling (moderate)",
+    "caloriesPerHour": 462,
+    "category": "Cardio"
+  },
+  {
+    "name": "Walking (brisk)",
+    "caloriesPerHour": 252,
+    "category": "Cardio"
+  },
+  {
+    "name": "Walking (leisure)",
+    "caloriesPerHour": 193,
+    "category": "Cardio"
+  },
+  {
+    "name": "Jump rope",
+    "caloriesPerHour": 672,
+    "category": "Cardio"
+  },
+  {
+    "name": "Swimming laps",
+    "caloriesPerHour": 546,
+    "category": "Cardio"
+  },
+  {
+    "name": "Tennis (singles)",
+    "caloriesPerHour": 462,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Tennis (doubles)",
+    "caloriesPerHour": 336,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Padel",
+    "caloriesPerHour": 420,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Squash",
+    "caloriesPerHour": 588,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Badminton",
+    "caloriesPerHour": 378,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Table tennis",
+    "caloriesPerHour": 252,
+    "category": "Racket / Paddle"
+  },
+  {
+    "name": "Sailing dinghy (active)",
+    "caloriesPerHour": 336,
+    "category": "Water"
+  },
+  {
+    "name": "Sailing dinghy (racing)",
+    "caloriesPerHour": 462,
+    "category": "Water"
+  },
+  {
+    "name": "Kayaking",
+    "caloriesPerHour": 378,
+    "category": "Water"
+  },
+  {
+    "name": "Rowing (machine)",
+    "caloriesPerHour": 504,
+    "category": "Water"
+  },
+  {
+    "name": "Stand-up paddleboard",
+    "caloriesPerHour": 294,
+    "category": "Water"
+  },
+  {
+    "name": "Weight lifting (heavy)",
+    "caloriesPerHour": 378,
+    "category": "Strength"
+  },
+  {
+    "name": "Weight lifting (moderate)",
+    "caloriesPerHour": 273,
+    "category": "Strength"
+  },
+  {
+    "name": "Powerlifting",
+    "caloriesPerHour": 378,
+    "category": "Strength"
+  },
+  {
+    "name": "Bodyweight training",
+    "caloriesPerHour": 294,
+    "category": "Strength"
+  },
+  {
+    "name": "Plyometric strength",
+    "caloriesPerHour": 420,
+    "category": "Strength"
+  },
+  {
+    "name": "Pilates (mat)",
+    "caloriesPerHour": 218,
+    "category": "Mind-body"
+  },
+  {
+    "name": "Pilates (reformer)",
+    "caloriesPerHour": 294,
+    "category": "Mind-body"
+  },
+  {
+    "name": "Yoga (flow / vinyasa)",
+    "caloriesPerHour": 269,
+    "category": "Mind-body"
+  },
+  {
+    "name": "Yoga (restorative)",
+    "caloriesPerHour": 134,
+    "category": "Mind-body"
+  },
+  {
+    "name": "Barre",
+    "caloriesPerHour": 252,
+    "category": "Mind-body"
+  },
+  {
+    "name": "Dance fitness",
+    "caloriesPerHour": 403,
+    "category": "Mind-body"
+  }
+]

@@ -56,4 +56,17 @@ enum SeedLoader {
             print("[SeedLoader] Save failed: \(error)")
         }
     }
+
+    /// Decode the bundled activity catalog. Returns an empty array if the file
+    /// cannot be read or parsed (catalog is non-essential — UI degrades to custom-only).
+    static func loadActivities() -> [Activity] {
+        guard let url = Bundle.main.url(forResource: "activities_seed", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let activities = try? JSONDecoder().decode([Activity].self, from: data)
+        else {
+            print("[SeedLoader] Could not load activities seed file")
+            return []
+        }
+        return activities
+    }
 }

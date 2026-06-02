@@ -4,6 +4,7 @@ import SwiftData
 @main
 struct DietLogApp: App {
     let container: ModelContainer
+    @State private var activityCatalog = ActivityCatalog()
 
     init() {
         do {
@@ -13,6 +14,7 @@ struct DietLogApp: App {
                 MealTemplate.self,
                 MealEntry.self,
                 DayLog.self,
+                ActivityEntry.self,
             ])
             // Use CloudKit if the user is signed into iCloud; local-only otherwise.
             let config = ModelConfiguration(
@@ -42,8 +44,10 @@ struct DietLogApp: App {
         WindowGroup {
             MainTabView()
                 .modelContainer(container)
+                .environment(activityCatalog)
                 .task {
                     await SeedLoader.loadIfNeeded(context: container.mainContext)
+                    activityCatalog.loadIfNeeded()
                 }
         }
     }
