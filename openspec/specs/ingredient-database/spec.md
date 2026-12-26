@@ -1,17 +1,24 @@
-## ADDED Requirements
+## Purpose
+
+Manage the library of food ingredients: the bundled seed list, the calorie reference and portion
+defaults of each ingredient, and the ingredients the user adds.
+
+## Requirements
 
 ### Requirement: Seeded ingredient database on first launch
-The app SHALL bundle a JSON seed file containing approximately 200 common food ingredients with calorie data sourced from USDA FoodData Central. On first launch, the app SHALL load this seed data into the local database. Subsequent launches SHALL NOT re-seed unless a new seed version is detected.
+The app SHALL bundle a valid JSON seed file containing at least 150 common food ingredients with calorie data. On first launch, the app SHALL load this seed data into the local database. Subsequent launches SHALL NOT re-seed unless the bundled seed version is higher than the stored one. Loading a new seed version SHALL insert only the ingredients whose name is not in the database yet, ignoring case, and SHALL NOT change existing ingredients.
 
 #### Scenario: First launch seed loading
-- **WHEN** the app launches for the first time (no `seedLoaded` flag in UserDefaults)
-- **THEN** all bundled ingredients are inserted into the database with `isSeeded: true` and the `seedLoaded` flag is set
+- **WHEN** the app launches for the first time (no stored seed version in UserDefaults)
+- **THEN** all bundled ingredients are inserted into the database with `isSeeded: true` and the current seed version is stored
 
 #### Scenario: Subsequent launch skips seeding
-- **WHEN** the app launches and the `seedLoaded` flag is already set
+- **WHEN** the app launches and the stored seed version equals the bundled one
 - **THEN** the seed loading step is skipped and the app proceeds normally
 
----
+#### Scenario: New seed version adds only missing ingredients
+- **WHEN** the app launches with a higher bundled seed version and "Feta Cheese" is already in the database
+- **THEN** the missing ingredients are inserted, and "Feta Cheese" is neither duplicated nor changed
 
 ### Requirement: Ingredient unit types
 Each ingredient SHALL have exactly one unit type: weight (grams), volume (millilitres), or portion. The unit type determines how quantities are entered when logging or building meal templates.
