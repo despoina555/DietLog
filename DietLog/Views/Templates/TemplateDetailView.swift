@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 struct TemplateDetailView: View {
     @Bindable var template: MealTemplate
