@@ -1,5 +1,4 @@
 import Foundation
-import PDFKit
 import UIKit
 import SwiftUI
 
@@ -8,7 +7,21 @@ final class PDFGenerator {
     private let pageWidth: CGFloat = 595    // A4 at 72dpi
     private let pageHeight: CGFloat = 842
     private let margin: CGFloat = 50
+    private let chartHeight: CGFloat = 300
     private var contentWidth: CGFloat { pageWidth - margin * 2 }
+
+    private struct Column {
+        let title: String
+        let x: CGFloat
+        let width: CGFloat
+        var alignment: NSTextAlignment = .left
+    }
+
+    // The columns span the content width, from x = 50 to x = 545.
+    private let dateColumn = Column(title: "Date", x: 50, width: 75)
+    private let mealsColumn = Column(title: "Meals", x: 135, width: 235)
+    private let consumedColumn = Column(title: "Total consumed", x: 380, width: 85, alignment: .right)
+    private let burnedColumn = Column(title: "Total burned", x: 470, width: 75, alignment: .right)
 
     // MARK: - Public API
 
@@ -19,226 +32,217 @@ final class PDFGenerator {
         goal: Double,
         appName: String = "DietLog"
     ) -> Data {
-        let pdfDoc = PDFDocument()
+        let loggedDays = dayLogs.filter(\.isLogged).sorted { $0.date < $1.date }
+        let chartImage = makeChartImage(dayLogs: loggedDays, goal: goal)
 
-        // Collect all days in range
-        let days = daysInRange(from: startDate, to: endDate)
-
-        // Page 1: Cover
-        let coverPage = makeCoverPage(appName: appName, from: startDate, to: endDate, daysLogged: dayLogs.count)
-        pdfDoc.insert(coverPage, at: pdfDoc.pageCount)
-
-        // Pages 2+: Daily log
-        for day in days {
-            let log = dayLogs.first { Calendar.current.isDate($0.date, inSameDayAs: day) }
-            let page = makeDayPage(date: day, log: log)
-            pdfDoc.insert(page, at: pdfDoc.pageCount)
+        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
+        return renderer.pdfData { ctx in
+            ctx.beginPage()
+            let y = drawTitle(appName: appName, from: startDate, to: endDate)
+            guard !loggedDays.isEmpty else {
+                draw(text: "No entries logged in this period.", at: CGPoint(x: margin, y: y),
+                     font: .systemFont(ofSize: 12), color: .gray, maxWidth: contentWidth)
+                return
+            }
+            drawTable(ctx, dayLogs: loggedDays, startingAt: y)
+            drawChartPage(ctx, image: chartImage)
         }
-
-        // Summary table page
-        let summaryPage = makeSummaryPage(days: days, dayLogs: dayLogs, goal: goal)
-        pdfDoc.insert(summaryPage, at: pdfDoc.pageCount)
-
-        // Chart page
-        let chartPage = makeChartPage(days: days, dayLogs: dayLogs, goal: goal)
-        pdfDoc.insert(chartPage, at: pdfDoc.pageCount)
-
-        return pdfDoc.dataRepresentation() ?? Data()
     }
 
     // MARK: - Pages
 
-    private func makeCoverPage(appName: String, from: Date, to: Date, daysLogged: Int) -> PDFPage {
-        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let data = renderer.pdfData { ctx in
-            ctx.beginPage()
-            let y = draw(text: appName, at: CGPoint(x: margin, y: 200),
-                         font: .systemFont(ofSize: 32, weight: .bold), maxWidth: contentWidth)
-            let dateRange = "\(formatted(from)) – \(formatted(to))"
-            let _ = draw(text: dateRange, at: CGPoint(x: margin, y: y + 16),
-                         font: .systemFont(ofSize: 16), maxWidth: contentWidth)
-            let _ = draw(text: "\(daysLogged) days with entries", at: CGPoint(x: margin, y: y + 48),
-                         font: .systemFont(ofSize: 14), color: .gray, maxWidth: contentWidth)
-        }
-        return PDFDocument(data: data)!.page(at: 0)!
+    /// Draws the report title and date range, and returns the y position below them.
+    private func drawTitle(appName: String, from: Date, to: Date) -> CGFloat {
+        let y = draw(text: appName, at: CGPoint(x: margin, y: margin),
+                     font: .systemFont(ofSize: 22, weight: .bold), maxWidth: contentWidth)
+        return draw(text: "\(formatted(from)) – \(formatted(to))", at: CGPoint(x: margin, y: y + 4),
+                    font: .systemFont(ofSize: 12), color: .gray, maxWidth: contentWidth) + 20
     }
 
-    private func makeDayPage(date: Date, log: DayLog?) -> PDFPage {
-        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let data = renderer.pdfData { ctx in
-            ctx.beginPage()
-            var y: CGFloat = margin
+    /// Draws one row per logged day. The header row is repeated on every page.
+    private func drawTable(
+        _ ctx: UIGraphicsPDFRendererContext,
+        dayLogs: [DayLog],
+        startingAt startY: CGFloat
+    ) {
+        let rowPadding: CGFloat = 8
+        let lineSpacing: CGFloat = 3
+        let bottom = pageHeight - margin
+        let boldFont = UIFont.systemFont(ofSize: 11, weight: .semibold)
+        var y = drawTableHeader(at: startY)
 
-            // Date header
-            y = draw(text: formatted(date, style: .full), at: CGPoint(x: margin, y: y),
-                     font: .systemFont(ofSize: 18, weight: .semibold), maxWidth: contentWidth)
-            y += 12
-
-            if let log, log.hasEntries {
-                for slot in MealSlot.allCases {
-                    let entries = log.entries(for: slot)
-                    guard !entries.isEmpty else { continue }
-
-                    // Slot header
-                    y = draw(text: slot.displayName.uppercased(), at: CGPoint(x: margin, y: y),
-                             font: .systemFont(ofSize: 10, weight: .semibold), color: .gray, maxWidth: contentWidth)
-                    y += 4
-
-                    for entry in entries {
-                        let line = "\(entry.displayName)  \(Int(entry.caloriesSnapshot)) kcal"
-                        y = draw(text: line, at: CGPoint(x: margin + 12, y: y),
-                                 font: .systemFont(ofSize: 12), maxWidth: contentWidth - 12)
-                        y += 2
-                    }
-
-                    y += 8
-                }
-
-                // Day total
-                drawDivider(at: y)
-                y += 8
-                let total = "Total: \(Int(log.totalCalories)) kcal"
-                y = draw(text: total, at: CGPoint(x: margin, y: y),
-                         font: .systemFont(ofSize: 12, weight: .semibold), maxWidth: contentWidth)
-            } else {
-                y = draw(text: "No entries logged", at: CGPoint(x: margin, y: y),
-                         font: .systemFont(ofSize: 12), color: .gray, maxWidth: contentWidth)
+        for log in dayLogs {
+            let mealLines = makeMealLines(for: log)
+            let mealsHeight = mealLines.reduce(CGFloat(0)) {
+                $0 + textHeight($1, width: mealsColumn.width) + lineSpacing
             }
-        }
-        return PDFDocument(data: data)!.page(at: 0)!
-    }
 
-    private func makeSummaryPage(days: [Date], dayLogs: [DayLog], goal: Double) -> PDFPage {
-        let renderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let data = renderer.pdfData { ctx in
-            ctx.beginPage()
-            var y: CGFloat = margin
+            // Keep a row together when it fits on one page.
+            if y + rowPadding * 2 + mealsHeight > bottom {
+                ctx.beginPage()
+                y = drawTableHeader(at: margin)
+            }
+            y += rowPadding
 
-            y = draw(text: "Summary", at: CGPoint(x: margin, y: y),
-                     font: .systemFont(ofSize: 20, weight: .bold), maxWidth: contentWidth)
-            y += 16
+            draw(text: formatted(log.date), in: dateColumn, y: y)
+            draw(text: caloriesText(log.totalCalories), in: consumedColumn, y: y, font: boldFont)
+            draw(text: caloriesText(log.totalCaloriesBurned), in: burnedColumn, y: y, font: boldFont)
 
-            // Column headers
-            let col1: CGFloat = margin
-            let col2: CGFloat = margin + 200
-            let col3: CGFloat = margin + 310
-            let col4: CGFloat = margin + 420
-
-            y = draw(text: "Date", at: CGPoint(x: col1, y: y),
-                     font: .systemFont(ofSize: 10, weight: .semibold), color: .gray, maxWidth: 180)
-            y -= lineHeight(font: .systemFont(ofSize: 10))
-            _ = draw(text: "Calories", at: CGPoint(x: col2, y: y),
-                     font: .systemFont(ofSize: 10, weight: .semibold), color: .gray, maxWidth: 100)
-            _ = draw(text: "vs Goal", at: CGPoint(x: col3, y: y),
-                     font: .systemFont(ofSize: 10, weight: .semibold), color: .gray, maxWidth: 100)
-            _ = draw(text: "Status", at: CGPoint(x: col4, y: y),
-                     font: .systemFont(ofSize: 10, weight: .semibold), color: .gray, maxWidth: 100)
-            y += 4
-            drawDivider(at: y)
-            y += 8
-
-            for day in days {
-                let log = dayLogs.first { Calendar.current.isDate($0.date, inSameDayAs: day) }
-                let calories = log?.totalCalories ?? 0
-                let diff = calories - goal
-                let diffText = diff == 0 ? "on goal" : (diff > 0 ? "+\(Int(diff))" : "\(Int(diff))")
-                let status = calories == 0 ? "—" : (diff > 0 ? "Over" : "Under")
-
-                _ = draw(text: formatted(day), at: CGPoint(x: col1, y: y),
-                         font: .systemFont(ofSize: 11), maxWidth: 180)
-                _ = draw(text: calories == 0 ? "—" : "\(Int(calories))", at: CGPoint(x: col2, y: y),
-                         font: .systemFont(ofSize: 11), maxWidth: 100)
-                _ = draw(text: calories == 0 ? "—" : diffText, at: CGPoint(x: col3, y: y),
-                         font: .systemFont(ofSize: 11),
-                         color: diff > 0 ? .red : diff < 0 ? .systemGreen : .label,
-                         maxWidth: 100)
-                _ = draw(text: status, at: CGPoint(x: col4, y: y),
-                         font: .systemFont(ofSize: 11), maxWidth: 100)
-                y += lineHeight(font: .systemFont(ofSize: 11)) + 4
-
-                // New page if needed
-                if y > pageHeight - margin {
+            for line in mealLines {
+                // Only a row taller than a whole page gets here without enough space.
+                if y + textHeight(line, width: mealsColumn.width) > bottom {
                     ctx.beginPage()
-                    y = margin
+                    y = drawTableHeader(at: margin) + rowPadding
                 }
+                y = draw(line, at: CGPoint(x: mealsColumn.x, y: y), width: mealsColumn.width) + lineSpacing
             }
+
+            y += rowPadding
+            drawDivider(at: y)
         }
-        return PDFDocument(data: data)!.page(at: 0)!
     }
 
-    private func makeChartPage(days: [Date], dayLogs: [DayLog], goal: Double) -> PDFPage {
-        // Build chart data
-        let chartData = days.map { day -> DayCalorieData in
-            let log = dayLogs.first { Calendar.current.isDate($0.date, inSameDayAs: day) }
-            return DayCalorieData(
-                date: day,
-                label: shortLabel(day),
-                calories: log?.totalCalories ?? 0
-            )
+    /// Draws the shaded header row and returns the y position below it.
+    private func drawTableHeader(at y: CGFloat) -> CGFloat {
+        let height: CGFloat = 24
+        UIColor(white: 0.93, alpha: 1).setFill()
+        UIRectFill(CGRect(x: margin, y: y, width: contentWidth, height: height))
+        for column in [dateColumn, mealsColumn, consumedColumn, burnedColumn] {
+            draw(text: column.title, in: column, y: y + 6, font: .systemFont(ofSize: 10, weight: .semibold))
+        }
+        return y + height
+    }
+
+    /// One line per meal slot, for example "Breakfast: Oats (300), Coffee (5)".
+    private func makeMealLines(for log: DayLog) -> [NSAttributedString] {
+        let lines = MealSlot.allCases.compactMap { slot -> NSAttributedString? in
+            let entries = log.entries(for: slot)
+            guard !entries.isEmpty else { return nil }
+
+            let meals = entries
+                .map { "\($0.displayName) (\(Int($0.caloriesSnapshot)))" }
+                .joined(separator: ", ")
+            let line = NSMutableAttributedString(attributedString: attributedText(
+                "\(slot.displayName): ", font: .systemFont(ofSize: 11, weight: .semibold)
+            ))
+            line.append(attributedText(meals, font: .systemFont(ofSize: 11)))
+            return line
+        }
+        return lines.isEmpty ? [attributedText("—", font: .systemFont(ofSize: 11))] : lines
+    }
+
+    private func caloriesText(_ calories: Double) -> String {
+        calories > 0 ? "\(Int(calories)) kcal" : "—"
+    }
+
+    private func drawChartPage(_ ctx: UIGraphicsPDFRendererContext, image: UIImage?) {
+        ctx.beginPage()
+        var y: CGFloat = margin
+        y = draw(text: "Calorie Chart", at: CGPoint(x: margin, y: y),
+                 font: .systemFont(ofSize: 20, weight: .bold), maxWidth: contentWidth)
+        y += 16
+        if let image {
+            image.draw(in: CGRect(x: margin, y: y, width: contentWidth, height: chartHeight))
+        } else {
+            draw(text: "The chart could not be drawn.", at: CGPoint(x: margin, y: y),
+                 font: .systemFont(ofSize: 12), color: .gray, maxWidth: contentWidth)
+        }
+    }
+
+    private func makeChartImage(dayLogs: [DayLog], goal: Double) -> UIImage? {
+        let chartData = dayLogs.map {
+            DayCalorieData(date: $0.date, label: shortLabel($0.date), calories: $0.totalCalories)
         }
 
-        // Render chart to image using ImageRenderer
         let chartView = CalorieChartView(data: chartData, goal: goal)
-            .frame(width: contentWidth, height: 300)
             .padding()
+            .frame(width: contentWidth, height: chartHeight)
+            .environment(\.colorScheme, .light)
 
         let renderer = ImageRenderer(content: chartView)
-        renderer.scale = UIScreen.main.scale
-        let chartImage = renderer.uiImage ?? UIImage()
-
-        // Embed in PDF
-        let pdfRenderer = UIGraphicsPDFRenderer(bounds: pageRect)
-        let data = pdfRenderer.pdfData { ctx in
-            ctx.beginPage()
-            var y: CGFloat = margin
-            y = draw(text: "Calorie Chart", at: CGPoint(x: margin, y: y),
-                     font: .systemFont(ofSize: 20, weight: .bold), maxWidth: contentWidth)
-            y += 16
-            chartImage.draw(in: CGRect(x: margin, y: y, width: contentWidth, height: 300))
-        }
-        return PDFDocument(data: data)!.page(at: 0)!
+        renderer.scale = 3
+        return renderer.uiImage
     }
 
     // MARK: - Drawing helpers
 
     private var pageRect: CGRect { CGRect(x: 0, y: 0, width: pageWidth, height: pageHeight) }
 
+    private let textOptions: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+
+    /// Black by default, not `.label`: in dark mode that is white text on a white page.
+    private func attributedText(
+        _ text: String,
+        font: UIFont,
+        color: UIColor = .black,
+        alignment: NSTextAlignment = .left
+    ) -> NSAttributedString {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = alignment
+        return NSAttributedString(string: text, attributes: [
+            .font: font,
+            .foregroundColor: color,
+            .paragraphStyle: paragraph
+        ])
+    }
+
+    private func textHeight(_ text: NSAttributedString, width: CGFloat) -> CGFloat {
+        let bounds = text.boundingRect(
+            with: CGSize(width: width, height: .greatestFiniteMagnitude),
+            options: textOptions,
+            context: nil
+        )
+        return ceil(bounds.height)
+    }
+
+    /// Draws the text and returns the y position below it.
+    @discardableResult
+    private func draw(_ text: NSAttributedString, at point: CGPoint, width: CGFloat) -> CGFloat {
+        let height = textHeight(text, width: width)
+        text.draw(
+            with: CGRect(x: point.x, y: point.y, width: width, height: height),
+            options: textOptions,
+            context: nil
+        )
+        return point.y + height
+    }
+
     @discardableResult
     private func draw(
         text: String,
         at point: CGPoint,
         font: UIFont,
-        color: UIColor = .label,
+        color: UIColor = .black,
         maxWidth: CGFloat
     ) -> CGFloat {
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: font,
-            .foregroundColor: color
-        ]
-        let str = NSAttributedString(string: text, attributes: attrs)
-        let size = str.boundingRect(
-            with: CGSize(width: maxWidth, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin],
-            context: nil
-        ).size
-        str.draw(in: CGRect(origin: point, size: size))
-        return point.y + size.height
+        draw(attributedText(text, font: font, color: color), at: point, width: maxWidth)
+    }
+
+    private func draw(
+        text: String,
+        in column: Column,
+        y: CGFloat,
+        font: UIFont = .systemFont(ofSize: 11)
+    ) {
+        draw(
+            attributedText(text, font: font, alignment: column.alignment),
+            at: CGPoint(x: column.x, y: y),
+            width: column.width
+        )
     }
 
     private func drawDivider(at y: CGFloat) {
         let path = UIBezierPath()
         path.move(to: CGPoint(x: margin, y: y))
         path.addLine(to: CGPoint(x: pageWidth - margin, y: y))
-        UIColor.separator.setStroke()
+        UIColor.lightGray.setStroke()
         path.lineWidth = 0.5
         path.stroke()
     }
 
-    private func lineHeight(font: UIFont) -> CGFloat { font.lineHeight }
-
-    private func formatted(_ date: Date, style: DateFormatter.Style = .medium) -> String {
+    private func formatted(_ date: Date) -> String {
         let f = DateFormatter()
-        f.dateStyle = style
+        f.dateStyle = .medium
         f.timeStyle = .none
         return f.string(from: date)
     }
@@ -247,16 +251,5 @@ final class PDFGenerator {
         let f = DateFormatter()
         f.dateFormat = "d/M"
         return f.string(from: date)
-    }
-
-    private func daysInRange(from start: Date, to end: Date) -> [Date] {
-        var days: [Date] = []
-        var current = Calendar.current.startOfDay(for: start)
-        let last = Calendar.current.startOfDay(for: end)
-        while current <= last {
-            days.append(current)
-            current = Calendar.current.date(byAdding: .day, value: 1, to: current) ?? current
-        }
-        return days
     }
 }

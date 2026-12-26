@@ -19,10 +19,12 @@ private struct SeedIngredient: Decodable {
 @MainActor
 enum SeedLoader {
     private static let seedVersionKey = "ingredientSeedVersion"
-    private static let currentSeedVersion = 1
+    private static let currentSeedVersion = 2
 
-    static func loadIfNeeded(context: ModelContext) async {
-        let storedVersion = UserDefaults.standard.integer(forKey: seedVersionKey)
+    /// Inserts the bundled ingredients that are not in the store yet. Runs once per seed version, so
+    /// bump `currentSeedVersion` whenever foods are added to `ingredients_seed.json`.
+    static func loadIfNeeded(context: ModelContext, defaults: UserDefaults = .standard) async {
+        let storedVersion = defaults.integer(forKey: seedVersionKey)
         guard storedVersion < currentSeedVersion else { return }
 
         guard let url = Bundle.main.url(forResource: "ingredients_seed", withExtension: "json"),
@@ -33,7 +35,17 @@ enum SeedLoader {
             return
         }
 
-        for seed in seeds {
+        // Skip foods that already exist, so a new seed version only adds what is missing.
+        let existingNames: Set<String>
+        do {
+            existingNames = Set(try context.fetch(FetchDescriptor<Ingredient>()).map { $0.name.lowercased() })
+        } catch {
+            print("[SeedLoader] Could not read existing ingredients: \(error)")
+            return
+        }
+        let newSeeds = seeds.filter { !existingNames.contains($0.name.lowercased()) }
+
+        for seed in newSeeds {
             let unitType = UnitType(rawValue: seed.unitType) ?? .weight
             let ingredient = Ingredient(
                 name: seed.name,
@@ -50,8 +62,8 @@ enum SeedLoader {
 
         do {
             try context.save()
-            UserDefaults.standard.set(currentSeedVersion, forKey: seedVersionKey)
-            print("[SeedLoader] Loaded \(seeds.count) seed ingredients")
+            defaults.set(currentSeedVersion, forKey: seedVersionKey)
+            print("[SeedLoader] Loaded \(newSeeds.count) seed ingredients")
         } catch {
             print("[SeedLoader] Save failed: \(error)")
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 struct IngredientDetailView: View {
     @Bindable var ingredient: Ingredient

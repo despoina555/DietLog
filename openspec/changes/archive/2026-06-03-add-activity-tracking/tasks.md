@@ -53,12 +53,12 @@
 ## 6. Verification
 
 - [x] 6.1 Build the app in Xcode and confirm no SwiftData schema warnings
-- [ ] 6.2 Manually log one seeded activity and one custom activity; verify minutes, snapshots, and
+- [x] 6.2 Manually log one seeded activity and one custom activity; verify minutes, snapshots, and
   computed `caloriesBurned` (e.g., 30 min @ 600 cal/h → 300.0)
-- [ ] 6.3 Enter a steps value (e.g., 10000) and verify `stepsCaloriesBurned` is 400.0 and is
+- [x] 6.3 Enter a steps value (e.g., 10000) and verify `stepsCaloriesBurned` is 400.0 and is
   included in `totalCaloriesBurned`
-- [ ] 6.4 Verify the day view shows intake and burned (entries + steps) as two separate totals (no
+- [x] 6.4 Verify the day view shows intake and burned (entries + steps) as two separate totals (no
   subtraction)
-- [ ] 6.5 Swipe-delete both a seeded-source and a custom-source activity entry; confirm the burned
+- [x] 6.5 Swipe-delete both a seeded-source and a custom-source activity entry; confirm the burned
   total updates correctly in each case
 - [ ] 6.6 Delete a `DayLog` and confirm its `ActivityEntry` rows are also removed (cascade)

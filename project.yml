@@ -33,3 +33,18 @@ targets:
     capabilities:
       iCloud:
         cloudKit: true
+    scheme:
+      testTargets:
+        - DietLogTests
+
+  DietLogTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: DietLogTests
+    dependencies:
+      - target: DietLog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
