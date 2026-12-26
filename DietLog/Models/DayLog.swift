@@ -59,6 +59,12 @@ final class DayLog {
         let entriesBurn = (activities ?? []).reduce(0.0) { $0 + $1.caloriesBurned }
         return entriesBurn + stepsCaloriesBurned
     }
+
+    /// True when the day has at least one meal, activity or step count. A `DayLog` can exist without any,
+    /// because opening a day creates one.
+    var isLogged: Bool {
+        hasEntries || !(activities ?? []).isEmpty || steps > 0
+    }
 }
 
 // MARK: - Calendar helpers

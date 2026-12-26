@@ -9,8 +9,8 @@ struct ExportView: View {
     @State private var startDate: Date = Calendar.current.date(byAdding: .day, value: -6, to: .now) ?? .now
     @State private var endDate: Date = .now
     @State private var isGenerating = false
-    @State private var exportURL: URL? = nil
-    @State private var showShareSheet = false
+    @State private var exportedPDF: ExportedPDF? = nil
+    @State private var exportError: String? = nil
     @State private var dateError: String? = nil
 
     var body: some View {
@@ -31,7 +31,7 @@ struct ExportView: View {
                     let count = daysInRange
                     if count > 0 {
                         LabeledContent("Days in range", value: "\(count)")
-                        LabeledContent("Days with entries", value: "\(logsInRange.count)")
+                        LabeledContent("Days with entries", value: "\(logsInRange.filter(\.isLogged).count)")
                     }
                 }
 
@@ -50,18 +50,27 @@ struct ExportView: View {
                             Spacer()
                         }
                     }
-                    .disabled(isGenerating || startDate > endDate)
+                    .disabled(isGenerating || !isRangeValid)
+
+                    if let exportError {
+                        Text(exportError)
+                            .foregroundStyle(.red)
+                            .font(.caption)
+                    }
                 }
             }
             .navigationTitle("Export")
             .onChange(of: startDate) { _, _ in validateDates() }
             .onChange(of: endDate) { _, _ in validateDates() }
-            .sheet(isPresented: $showShareSheet, onDismiss: { cleanupTempFile() }) {
-                if let url = exportURL {
-                    ShareSheet(items: [url])
-                }
+            .sheet(item: $exportedPDF) { pdf in
+                ShareSheet(items: [pdf.url])
             }
         }
+    }
+
+    /// Compares whole days, so choosing the same day twice is a valid range.
+    private var isRangeValid: Bool {
+        Calendar.current.startOfDay(for: startDate) <= Calendar.current.startOfDay(for: endDate)
     }
 
     private var daysInRange: Int {
@@ -78,42 +87,44 @@ struct ExportView: View {
     }
 
     private func validateDates() {
-        if startDate > endDate {
-            dateError = "Start date must be before or equal to end date."
-        } else {
-            dateError = nil
-        }
+        dateError = isRangeValid ? nil : "Start date must be before or equal to end date."
     }
 
     private func export() {
-        guard startDate <= endDate else { return }
+        guard isRangeValid else { return }
         isGenerating = true
+        exportError = nil
 
         Task { @MainActor in
-            let generator = PDFGenerator()
-            let pdfData = generator.generate(
+            defer { isGenerating = false }
+
+            let pdfData = PDFGenerator().generate(
                 dayLogs: logsInRange,
                 from: startDate,
                 to: endDate,
                 goal: goal
             )
 
-            // Write to temp file
-            let filename = "DietLog_\(dateString(startDate))_\(dateString(endDate)).pdf"
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-            try? pdfData.write(to: url)
-
-            exportURL = url
-            isGenerating = false
-            showShareSheet = true
+            do {
+                exportedPDF = ExportedPDF(url: try save(pdfData))
+            } catch {
+                exportError = "Could not create the PDF: \(error.localizedDescription)"
+            }
         }
     }
 
-    private func cleanupTempFile() {
-        if let url = exportURL {
-            try? FileManager.default.removeItem(at: url)
-            exportURL = nil
-        }
+    /// Writes the PDF to a temporary folder and returns its URL. Old exports are removed here, not when
+    /// the share sheet closes, because the app receiving the file may still be copying it then.
+    private func save(_ pdfData: Data) throws -> URL {
+        let fileManager = FileManager.default
+        let folder = fileManager.temporaryDirectory.appendingPathComponent("Exports", isDirectory: true)
+        try? fileManager.removeItem(at: folder)
+        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        let filename = "DietLog_\(dateString(startDate))_\(dateString(endDate)).pdf"
+        let url = folder.appendingPathComponent(filename)
+        try pdfData.write(to: url, options: .atomic)
+        return url
     }
 
     private func dateString(_ date: Date) -> String {
@@ -121,6 +132,11 @@ struct ExportView: View {
         f.dateFormat = "yyyy-MM-dd"
         return f.string(from: date)
     }
+}
+
+private struct ExportedPDF: Identifiable {
+    let id = UUID()
+    let url: URL
 }
 
 // MARK: - Share sheet wrapper
