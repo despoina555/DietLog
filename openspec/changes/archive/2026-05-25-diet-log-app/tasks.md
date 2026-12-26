@@ -87,6 +87,6 @@
 
 - [x] 10.1 Set up tab bar navigation: Log (calendar), Templates, Favourites, Export, Settings
 - [ ] 10.2 Add app icon (placeholder or final design)
-- [ ] 10.3 Confirm app name and update bundle display name
+- [x] 10.3 Confirm app name and update bundle display name
 - [ ] 10.4 Test iCloud sync on two devices (or simulator + device)
-- [ ] 10.5 Test offline behaviour (no iCloud signed in — local-only fallback)
+- [x] 10.5 Test offline behaviour (no iCloud signed in — local-only fallback)

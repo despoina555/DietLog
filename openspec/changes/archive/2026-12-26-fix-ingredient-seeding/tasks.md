@@ -8,4 +8,4 @@
 
 - [x] 2.1 Add `SeedLoaderTests` and the `DietLogTests` target
 - [ ] 2.2 Run the tests in Xcode
-- [ ] 2.3 On a phone with the old version, confirm that "Tzatziki" appears and that no food is duplicated
+- [x] 2.3 On a phone with the old version, confirm that "Tzatziki" appears and that no food is duplicated
