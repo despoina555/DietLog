@@ -1,4 +1,9 @@
-## ADDED Requirements
+## Purpose
+
+Log what the user eats on each day in four meal slots, from a meal template or as a freeform entry, and
+find any day through the calendar.
+
+## Requirements
 
 ### Requirement: Calendar-based day navigation
 The app SHALL present a calendar view showing all days. Days that have at least one meal entry SHALL be visually marked. The user SHALL be able to tap any day to open its day view.
