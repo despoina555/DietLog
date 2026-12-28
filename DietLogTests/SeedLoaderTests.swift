@@ -56,6 +56,18 @@ struct SeedLoaderTests {
         #expect(try ingredientNames().contains("Tzatziki"))
     }
 
+    @Test("The foods are only loaded once per seed version")
+    func secondLaunchLoadsNothing() async throws {
+        await SeedLoader.loadIfNeeded(context: container.mainContext, defaults: defaults)
+        let tzatziki = try #require(try container.mainContext.all(Ingredient.self).first { $0.name == "Tzatziki" })
+        container.mainContext.delete(tzatziki)
+        try container.mainContext.save()
+
+        await SeedLoader.loadIfNeeded(context: container.mainContext, defaults: defaults)
+
+        #expect(try !ingredientNames().contains("Tzatziki"))
+    }
+
     @Test("The activity list loads")
     func activitiesLoad() {
         #expect(SeedLoader.loadActivities().count >= 15)
