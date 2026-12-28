@@ -14,6 +14,6 @@
 ## 3. Verification
 
 - [x] 3.1 Add `PDFGeneratorTests`
-- [ ] 3.2 Run the tests in Xcode
+- [x] 3.2 Run the tests in Xcode
 - [x] 3.3 Export a period with empty days on a phone and check the table
 - [x] 3.4 Save the PDF to Files and open it, once in light mode and once in dark mode

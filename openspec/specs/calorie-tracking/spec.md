@@ -1,4 +1,9 @@
-## ADDED Requirements
+## Purpose
+
+Add up the calories logged for each day and meal slot, and compare the daily total with the user's
+calorie goal.
+
+## Requirements
 
 ### Requirement: Daily calorie total
 The app SHALL calculate and display the total calories logged for each day as the sum of all meal entries across all four slots.

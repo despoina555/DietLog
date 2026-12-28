@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Manage reusable meals built from ingredients, with calories calculated from their components.
+
+## Requirements
 
 ### Requirement: Create meal template
 The user SHALL be able to create a named meal template composed of one or more ingredient components, each with a quantity and unit. The template name SHALL be unique within the user's library.

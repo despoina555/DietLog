@@ -1,4 +1,9 @@
-## ADDED Requirements
+## Purpose
+
+Log fitness activities and daily steps, estimate the calories they burn, and show the burned calories
+for each day separately from the calories eaten.
+
+## Requirements
 
 ### Requirement: Seeded activity catalog
 

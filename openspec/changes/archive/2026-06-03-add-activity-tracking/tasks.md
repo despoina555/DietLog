@@ -61,4 +61,4 @@
   subtraction)
 - [x] 6.5 Swipe-delete both a seeded-source and a custom-source activity entry; confirm the burned
   total updates correctly in each case
-- [ ] 6.6 Delete a `DayLog` and confirm its `ActivityEntry` rows are also removed (cascade)
+- [x] 6.6 Delete a `DayLog` and confirm its `ActivityEntry` rows are also removed (cascade)

@@ -1,4 +1,8 @@
-## ADDED Requirements
+## Purpose
+
+Let the user mark meal templates as favourites and reach them quickly.
+
+## Requirements
 
 ### Requirement: Mark meal template as favourite
 The user SHALL be able to mark any meal template as a favourite. Favourites are persisted and survive app restarts.
