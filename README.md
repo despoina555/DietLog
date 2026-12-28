@@ -89,3 +89,7 @@ Feature changes follow a spec-driven flow under `openspec/`:
 - `openspec/changes/` — proposed and archived changes
 
 Use the `/opsx` slash commands (`propose`, `explore`, `apply`, `archive`) to drive new work.
+
+<img width="660" height="1434" alt="IMG_0484" src="https://github.com/user-attachments/assets/739c5ec7-4cdb-49f4-a430-7676cce331ec" />
+<img width="660" height="1434" alt="IMG_0483" src="https://github.com/user-attachments/assets/cdd3626b-89bc-4251-a3a4-084e5682d8a6" />
+
